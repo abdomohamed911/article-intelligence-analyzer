@@ -1,164 +1,36 @@
 # Article Intelligence Analyzer
 
-An NLP-powered content analysis engine that evaluates news articles, blog posts, and long-form text for sentiment, meaning, and linguistic quality. Built with Express and Node.js, it integrates with external natural language processing APIs to deliver structured, actionable content intelligence.
+A small web app that sends the URL of an article to the [MeaningCloud](https://www.meaningcloud.com/developer/sentiment-analysis) sentiment API and shows what comes back: sentiment polarity, agreement, subjectivity, confidence and irony.
 
-## Overview
+This is a learning project from the Udacity front-end nanodegree, not a content-analysis platform.
 
-Article Intelligence Analyzer transforms unstructured text into quantitative and qualitative insights. Given a URL or raw text input, the system extracts the article content, analyzes it through multiple NLP dimensions, and returns a comprehensive report covering sentiment polarity, subjectivity, readability, tone, and key phrase extraction.
+## What it does
 
-The tool serves content strategists, editors, researchers, and developers who need to understand the linguistic properties of text at scale -- whether for editorial review, competitive analysis, audience research, or content pipeline automation.
+1. `src/client/views/index.html` renders a form with one field, `#URI`.
+2. `handleSubmit` in `src/client/views/js/handleSubmit.js` checks the URL with `valid-url` and posts it to the server as JSON: `{ "URI": "https://example.com/article" }`.
+3. The Express server (`src/server/index.js`) takes `URI`, calls `analyse()` in `src/server/analyse.js`, which hits MeaningCloud's `sentiment-2.1` endpoint.
+4. The server returns either `{ sample, code }` on success or `{ msg, code }` on an error, and the page writes the five fields into the results list.
 
-## Features
+Fields returned in `sample`: `score_tag`, `agreement`, `subjectivity`, `confidence`, `irony`.
 
-- **URL and Text Input** -- Accepts both raw text and article URLs, automatically extracting and cleaning content from web sources
-- **Sentiment Analysis** -- Determines overall sentiment polarity (positive, negative, neutral) with a confidence score and magnitude rating
-- **Subjectivity Scoring** -- Measures the degree to which content is opinion-based versus factual, useful for editorial and research workflows
-- **Readability Assessment** -- Calculates multiple readability indices (Flesch-Kincaid, Gunning Fog, SMOG) to evaluate text accessibility for target audiences
-- **Tone Detection** -- Identifies the prevailing tone of the content (formal, informal, analytical, persuasive, conversational) for brand consistency checks
-- **Key Phrase Extraction** -- Surfaces the most significant terms and phrases in the text, ranked by relevance and frequency
-- **Language Detection** -- Automatically identifies the language of the input text and routes it through the appropriate analysis pipeline
-- **Batch Processing** -- Supports analyzing multiple articles in a single request for bulk content auditing
-- **Structured API** -- Clean RESTful interface with consistent JSON responses, pagination for batch results, and error handling
-- **Caching Layer** -- Built-in response caching to avoid redundant API calls for previously analyzed content
+## The API key
 
-## Tech Stack
+The server needs a MeaningCloud API key to call the API. Without one, MeaningCloud rejects the request and the page shows its error message.
 
-| Category | Technology |
-|---|---|
-| Runtime | Node.js |
-| Framework | Express |
-| Language | JavaScript |
-| NLP Processing | External NLP APIs (MeaningCloud, Aylien, or configurable provider) |
-| URL Extraction | Content parsing library |
-| Caching | In-memory cache with TTL |
-| Testing | Jest, Supertest |
+- The key is read from the `API_KEY` environment variable (see `.env.example`). Get a free key at meaningcloud.com, then create a `.env` file in the project root:
 
-## Architecture
+  ```
+  API_KEY=your_meaningcloud_api_key
+  ```
 
-```
-article-intelligence-analyzer/
-  src/
-    server/             # Express application setup and middleware
-    routes/             # API route definitions
-    controllers/        # Request handlers and orchestration
-    services/
-      analyzer.js       # Core analysis orchestration
-      sentiment.js      # Sentiment and subjectivity analysis
-      readability.js    # Readability metric calculations
-      tone.js           # Tone detection logic
-      keywords.js       # Key phrase extraction
-      extractor.js      # URL content extraction and cleaning
-    middleware/         # Validation, error handling, rate limiting
-    utils/              # Response formatting, caching, helpers
-    config/             # API keys, provider configuration, defaults
-  tests/                # Unit and integration test suites
-  .env.example          # Environment variable template
-```
+- **The tests do not need a key.** `src/server/__test__/analyse.test.js` mocks `axios`, so the suite runs offline and with no credentials. The client tests (`src/client/__test__/`) only exercise URL validation and the submit handler.
 
-**Analysis Pipeline:**
+## Requirements
 
-1. The client submits a URL or text payload to the analysis endpoint
-2. If a URL is provided, the content extractor fetches the page, removes HTML noise, and extracts the core article text
-3. The text is validated for minimum length and language compatibility
-4. The analyzer service dispatches the text to configured NLP providers for parallel analysis across all dimensions
-5. Results are aggregated, normalized, and structured into a unified response object
-6. The response is cached with a TTL based on the content hash for subsequent requests
-7. The structured report is returned to the client
+- Node.js 18 or newer
+- npm 9 or newer
 
-## API Endpoints
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/api/analyze` | Analyze a single article (URL or text) |
-| POST | `/api/analyze/batch` | Analyze multiple articles in a single request |
-| GET | `/api/analyze/:id` | Retrieve a cached analysis result by ID |
-
-### Request Body (POST /api/analyze)
-
-```json
-{
-  "url": "https://example.com/article",
-  "text": "Optional raw text input if URL is not provided",
-  "options": {
-    "includeKeywords": true,
-    "includeReadability": true,
-    "includeTone": true
-  }
-}
-```
-
-### Response Format
-
-```json
-{
-  "status": "success",
-  "data": {
-    "id": "analysis_abc123",
-    "source": "https://example.com/article",
-    "language": "en",
-    "sentiment": {
-      "label": "positive",
-      "score": 0.72,
-      "magnitude": 0.85
-    },
-    "subjectivity": {
-      "label": "somewhat objective",
-      "score": 0.35
-    },
-    "readability": {
-      "fleschKincaid": 62.4,
-      "gunningFog": 10.2,
-      "smog": 9.8,
-      "gradeLevel": "College"
-    },
-    "tone": {
-      "primary": "analytical",
-      "secondary": "formal",
-      "confidence": 0.81
-    },
-    "keywords": [
-      { "term": "machine learning", "relevance": 0.94, "count": 8 },
-      { "term": "neural networks", "relevance": 0.87, "count": 5 }
-    ]
-  },
-  "cached": false,
-  "processingTime": 1240
-}
-```
-
-### Error Response Format
-
-```json
-{
-  "status": "error",
-  "error": {
-    "code": "EXTRACTION_FAILED",
-    "message": "Unable to extract article content from the provided URL"
-  }
-}
-```
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js 18 or later
-- An NLP API key (MeaningCloud, Aylien, or compatible provider)
-
-### Environment Variables
-
-Create a `.env` file in the project root:
-
-```
-PORT=3000
-NLP_API_KEY=your_nlp_api_key
-NLP_PROVIDER=meaningcloud
-CACHE_TTL=3600
-RATE_LIMIT_WINDOW=15
-RATE_LIMIT_MAX=100
-```
-
-### Installation
+## Setup
 
 ```bash
 git clone https://github.com/abdomohamed911/article-intelligence-analyzer.git
@@ -166,35 +38,42 @@ cd article-intelligence-analyzer
 npm install
 ```
 
-### Run Locally
+## Scripts
 
-```bash
-npm start
+| Command | What it does |
+|---|---|
+| `npm test` | Runs the Jest suite (3 suites, 8 tests). No API key needed. |
+| `npm start` | Starts the Express server on port **8000**. |
+| `npm run dev` | Starts webpack-dev-server with the development config. |
+| `npm run build` | Builds the client bundle into `dist/` with the production config. |
+
+The server port is hard-coded to 8000 in `src/server/index.js`, and the client posts to `http://localhost:8000/`, so both expect 8000. Run `npm run build` first if you want the server to serve the built page from `dist/`.
+
+## Project layout
+
+```
+article-intelligence-analyzer/
+  src/
+    client/
+      index.js                  # client entry point
+      views/index.html          # the page
+      views/js/checkURL.js      # URL validation (valid-url)
+      views/js/handleSubmit.js  # form submit, fetch, render results
+      views/public/style.scss   # styles
+      __test__/                 # client tests (jsdom)
+    server/
+      index.js                  # Express app
+      analyse.js                # MeaningCloud call and response mapping
+      __test__/analyse.test.js  # server test with axios mocked
+  webpack.common.js, webpack.dev.js, webpack.prod.js
+  .babelrc, .env.example, package.json
 ```
 
-The API server starts at `http://localhost:3000`.
+## What it does not do
 
-### Run Tests
-
-```bash
-npm test
-```
-
-### Run in Development Mode
-
-```bash
-npm run dev
-```
-
-Development mode enables hot reloading, detailed request logging, and expanded error messages.
-
-## Use Cases
-
-- **Content Strategy** -- Audit published articles for sentiment alignment, tone consistency, and readability before and after publication
-- **Editorial Review** -- Automatically flag content that deviates from established brand voice guidelines
-- **Competitive Analysis** -- Batch-process competitor articles to benchmark sentiment trends, keyword strategies, and content quality
-- **Research Pipelines** -- Integrate as a preprocessing step in academic or market research workflows that require text analysis at scale
-- **Content Automation** -- Wire into CMS workflows to trigger analysis on draft submission or publication events
+- No caching, batch endpoint, readability, tone or key-phrase analysis. The response has the five sentiment fields only.
+- The client shows one URL at a time; there is no history.
+- Errors are passed through as MeaningCloud's own message with its status code.
 
 ## License
 
