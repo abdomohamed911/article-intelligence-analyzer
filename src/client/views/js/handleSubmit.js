@@ -31,7 +31,7 @@ async function handleSubmit(e) {
     loading(true);
     const { data } = await axios.post(
         'http://localhost:8000/',
-        form,
+        { URI: input.value },
         {
             headers: {
                 'Content-Type': 'application/json'
