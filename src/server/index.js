@@ -13,10 +13,6 @@ dotenv.config()
 
 const MEAN_CLOUD_API_KEY = process.env.API_KEY
 
-app.get('/', function (req, res) {
-    res.render("index.html")
-})
-
 app.post("/", async (req, res) => {
     const url = req.body.URI
     const Analyze = await analyze(url, MEAN_CLOUD_API_KEY)
