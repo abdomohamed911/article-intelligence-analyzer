@@ -2,8 +2,8 @@ const meaningCloud = "https://api.meaningcloud.com/sentiment-2.1"
 const axios = require("axios")
 
 
-analyze = async (url, key) => {
-    analysis = await axios.get(`${meaningCloud}?key=${key}&url=${url}&lang=en`)
+const analyze = async (url, key) => {
+    const analysis = await axios.get(`${meaningCloud}?key=${key}&url=${url}&lang=en`)
         .then(function (response) {
             const { code } = response.data.status
             //handle errors
@@ -36,7 +36,7 @@ const successResponse = (data, code) =>{
                 confidence: confidence,
                 irony: irony
             }
-            result = { sample, status: code }
+            const result = { sample, status: code }
             return result
 }
 
